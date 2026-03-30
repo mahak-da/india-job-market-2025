@@ -1,0 +1,142 @@
+SELECT * FROM `ecstatic-effort-471606-q4.india_jobs.jobs_data` LIMIT 10
+
+
+--Now count Top 10 hiring companies
+select companyName,
+count(*) as total_jobs
+from ecstatic-effort-471606-q4.india_jobs.jobs_data
+group by companyName
+order by total_jobs desc
+limit 10
+
+--QUERY 2:Top 10 cities
+
+SELECT 
+    city,
+    COUNT(*) as total_jobs
+FROM `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+WHERE city != 'Unknown'
+GROUP BY city
+ORDER BY total_jobs DESC
+LIMIT 10;
+
+--QUERY 3 :Fresher jobs by city
+
+select city,
+count(*) as fresher_jobs
+from `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+where minimumExperience = 0
+and city != 'Unknown'
+group by city
+order by fresher_jobs desc
+limit 10;
+
+
+--QUERY 4 :Average salary by city
+select 
+city,
+round(avg(minimumSalary),0) as min_avg_salary,
+round(avg(maximumSalary),0) as max_avg_salary
+from `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+where minimumSalary >0
+and city != 'Unknown'
+group by city
+order by max_avg_salary desc
+limit 10;
+
+ 
+-- QUERY 5: Salary by experience
+
+select 
+  case
+    when minimumExperience = 0 then 'Fresher'
+    when minimumExperience  between 1 and 3 then 'Junior'
+    when minimumExperience between 4 and 7 then 'Mid-level'
+    when minimumExperience >7 then 'Senior'
+  end as experience_level,
+  count(*) as total_jobs,
+  ROUND(AVG(minimumSalary),0) as avg_min_salary,
+  ROUND(AVG(maximumSalary),0) as avg_max_salary
+FROM `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+where minimumSalary >0
+group by experience_level
+order by avg_max_salary desc;
+
+
+
+-- QEURY 6: Remote jobs
+
+select 
+city,
+count(*) as remote_jobs
+FROM `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+where lower(city) = 'remote'
+and lower(location) like '%remote%'
+group by city;
+
+
+--QUERY 7: Top company ratings:
+select 
+companyName,
+round(avg(AggregateRating),1) as avg_rating,
+count(*) as total_jobs
+from `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+where AggregateRating >0
+group by companyName
+order by avg_rating desc
+limit 10;
+
+
+WHERE minimumExperience = 0
+--QUERY 8: Fresher jobs with salary
+SELECT 
+    title,
+    companyName,
+    city,
+    minimumSalary,
+    maximumSalary
+FROM `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+AND minimumSalary > 0
+ORDER BY maximumSalary DESC
+LIMIT 15;
+
+
+--QUERY 9:City rank by jobs
+select 
+city,
+total_jobs,
+row_number() over(order by total_jobs desc) as city_rank
+from(
+  select 
+  city,
+  count(*) as total_jobs
+  from  `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+  where city != 'Unknown'
+  group by city
+)
+limit 10;
+
+
+--QUERY 10 :Top cities with fresher jobs
+with city_jobs as(
+  select
+  city,
+  count(*) as total_jobs,
+  sum(case when minimumExperience = 0 then 1 else 0 end) as fresher_jobs
+  from `ecstatic-effort-471606-q4.india_jobs.jobs_data`
+  where city != 'Unknown'
+  group by city
+) ,
+city_ranked as(
+  select 
+  fresher_jobs,
+  total_jobs,
+  round((fresher_jobs*100/total_jobs),1) as fresher_percentage
+  from city_jobs
+)
+
+SELECT *
+FROM city_ranked
+ORDER BY fresher_percentage DESC
+LIMIT 10;
+
